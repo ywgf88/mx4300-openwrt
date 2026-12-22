@@ -1,7 +1,7 @@
-# mx4300-qsdk — OpenWrt GitHub Actions 编译（Linksys HomeWRK）
+# mx4300-openwrt — OpenWrt GitHub Actions 编译（Linksys HomeWRK）
 
 基于**官方 OpenWrt v25.12.7 源码**，在 GitHub Actions 上自动编译 Linksys HomeWRK 固件。
-仓库历史名 `mx4300-qsdk` 为早期 QSDK 移植脚手架遗留，现路线已改为官方 OpenWrt 源码编译。
+仓库早期曾用名 `mx4300-qsdk`（QSDK 移植脚手架遗留），现更名为 `mx4300-openwrt`，路线为官方 OpenWrt 源码编译。
 
 ## 目标设备
 
@@ -39,7 +39,7 @@
 ## 目录结构
 
 ```
-mx4300-qsdk
+mx4300-openwrt
 ├── .github/workflows/openwrt-builder.yml   # 编译 / 发布工作流
 ├── .config                                 # 设备与插件选型（defconfig 前的种子配置）
 ├── diy-part1.sh                            # feeds 引入：PassWall2 源 + Vantage 主题（feeds 更新前）
