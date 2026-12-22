@@ -1,8 +1,8 @@
 #!/bin/bash
 #
-# Linksys HomeWRK (qualcommax/ipq807x) 定制版 diy-part2.sh
-# 作用：feeds 安装完成后修改源码默认值（主题、时区、默认 LAN、IPv4 单栈），并做 PassWall2 符号校验
-# 执行目录：OpenWrt 源码根目录
+# Linksys HomeWRK (qualcommax/ipq807x) · NSS 分支 diy-part2.sh
+# 作用：feeds 安装完成后修改源码默认值（主题、时区、默认 LAN、IPv4 单栈），并做 PassWall2 / NSS 符号校验
+# 执行目录：OpenWrt 源码根目录（openwrt-ppe-nss @ ppe-nss）
 #
 set -e
 
@@ -19,16 +19,18 @@ sed -i 's/192.168.1.1/192.168.9.1/g' package/base-files/files/bin/config_generat
 #    （config_generate 里所有 IPv6 初始化都用 /proc/sys/net/ipv6 做判断，屏蔽掉即可）
 sed -i 's|\[ -e /proc/sys/net/ipv6 \]|[ -e /proc/sys/net/ipv6-disabled ]|g' package/base-files/files/bin/config_generate
 
-# 5. PassWall2：关键符号校验
-#    PassWall2 走 nftables 透明代理（nft 规则由插件在运行期自己生成），核心只用 sing-box。
-#    这里只确认面板与 sing-box 内核真的进了 .config —— 包名写错时 make defconfig 会静默丢弃符号。
+# 5. PassWall2：关键符号校验（全量：sing-box + xray-core 双内核，两透明代理与插件编入）
+#    确认面板与 sing-box 内核真的进了 .config —— 包名写错时 make defconfig 会静默丢弃符号。
 for opt in CONFIG_PACKAGE_luci-app-passwall2 CONFIG_PACKAGE_sing-box; do
   grep -q "^${opt}=y" .config || { echo "ERROR: ${opt} 未进入 .config，检查 passwall2 / passwall_packages feed" >&2; exit 1; }
 done
-if grep -q '^CONFIG_PACKAGE_xray-core=y' .config; then
-  echo "ERROR: 已声明只用 sing-box 内核，xray-core 不应被选中（+10 MB）" >&2
-  exit 1
-fi
-echo "passwall2: 选包校验通过（luci-app-passwall2 + sing-box）"
+echo "passwall2: 选包校验通过（luci-app-passwall2 + sing-box，xray-core 由 Basic_Core_All 编入）"
+
+# 6. NSS 硬件卸载：核心包硬校验
+#    nss-firmware / qca-nss-drv / qca-nss-ecm 是 NSS 数据路径必需；缺失说明 nss feed 未生效或包名漂移。
+for opt in CONFIG_PACKAGE_nss-firmware CONFIG_PACKAGE_kmod-qca-nss-drv CONFIG_PACKAGE_kmod-qca-nss-ecm; do
+  grep -q "^${opt}=y" .config || { echo "ERROR: ${opt} 未进入 .config，检查 nss feed（nss-packages @ ppe-nss）" >&2; exit 1; }
+done
+echo "nss: 核心卸载包校验通过（nss-firmware + qca-nss-drv + qca-nss-ecm）"
 
 echo "diy-part2 done."

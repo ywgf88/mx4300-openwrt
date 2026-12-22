@@ -1,7 +1,8 @@
 #
-# Build OpenWrt (official source, v25.12.7) for Linksys HomeWRK
+# Build OpenWrt (openwrt-ppe-nss fork, ppe-nss) for Linksys HomeWRK · NSS 分支
 # Target: qualcommax/ipq807x (IPQ8174)
-# Features: IPv4-only / Vantage theme / PassWall2(sing-box) / SQM / DDNS / WOL / nlbwmon / UPnP / WireGuard
+# Features: IPv4-only / Vantage / PassWall2(全量 sing-box+xray) / SQM / DDNS / WOL / nlbwmon / UPnP / WireGuard
+#           / NSS 卸载(drv+ecm+netlink+mesh) / PPE offload / USB3
 #
 name: OpenWrt Builder
 on:
@@ -10,8 +11,8 @@ permissions:
   contents: write
   actions: write
 env:
-  REPO_URL: https://github.com/openwrt/openwrt
-  REPO_BRANCH: v25.12.7
+  REPO_URL: https://github.com/JuliusBairaktaris/openwrt-ppe-nss
+  REPO_BRANCH: ppe-nss
   FEEDS_CONF: feeds.conf.default
   CONFIG_FILE: .config
   DIY_P1_SH: diy-part1.sh
@@ -96,8 +97,17 @@ jobs:
           grep -q "^CONFIG_PACKAGE_${p}=y" .config \
             || { echo "::error::${p} 未被解析，检查 passwall2 / passwall_packages feed 与 .config"; exit 1; }
         done
-        grep -q '^CONFIG_PACKAGE_xray-core=y' .config && { echo "::error::xray-core 不应被选中（只用 sing-box 内核）"; exit 1; }
-        echo "✅ PassWall2（luci-app-passwall2 + sing-box）已选中"
+        echo "✅ PassWall2（luci-app-passwall2 + sing-box，xray-core 由 Basic_Core_All 编入）已选中"
+        echo "==== NSS 硬件卸载检查 ===="
+        missing=""
+        for pkg in nss-firmware kmod-qca-nss-drv kmod-qca-nss-ecm; do
+          grep -q "^CONFIG_PACKAGE_${pkg}=y" .config || missing="$missing ${pkg}"
+        done
+        if [ -n "$missing" ]; then
+          echo "::error::以下 NSS 包未被解析，检查 nss feed（nss-packages @ ppe-nss）：${missing}"
+          exit 1
+        fi
+        echo "✅ NSS 核心卸载包已选中（nss-firmware + qca-nss-drv + qca-nss-ecm）"
         grep -q '^CONFIG_PACKAGE_luci-theme-vantage=y' .config || echo "::warning::Vantage 主题未选中，请检查 diy-part1.sh"
         echo "==== 家庭场景插件检查 ===="
         # 包名写错时 make defconfig 会静默丢弃该符号且不报错，这里硬拦，避免编出缺插件的固件
@@ -206,8 +216,9 @@ jobs:
       run: |
         echo "release_tag=$(date +"%Y.%m.%d-%H%M")-r${{ github.run_number }}" >> $GITHUB_OUTPUT
         {
-          echo "OpenWrt v25.12.7 · Linksys HomeWRK (IPQ8174, qualcommax/ipq807x)"
+          echo "OpenWrt · NSS 分支 · Linksys HomeWRK (IPQ8174, qualcommax/ipq807x)"
           echo
+          echo "源码基线：openwrt-ppe-nss @ ppe-nss（非官方 v25.12.7）；NSS 固件 11.4（保留 802.11s mesh）。"
           echo "固件：系统内升级用 *squashfs-sysupgrade.bin；首次刷入 / 救砖用 *squashfs-factory.ubi。"
           echo "注意：HomeWRK 与 linksys_mx4300 分区与镜像布局不同，二者固件不可混刷。"
         } > release.txt
