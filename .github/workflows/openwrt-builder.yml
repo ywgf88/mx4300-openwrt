@@ -242,10 +242,12 @@ jobs:
         keep_minimum_runs: 2
 
     - name: Remove old Releases
-      uses: dev-drprasad/delete-older-releases@master
       if: steps.compile.outputs.status == 'success' && env.UPLOAD_RELEASE == 'true'
-      with:
-        keep_latest: 3
-        delete_tags: true
       env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        gh release list --limit 100 --json tagName,publishedAt,isDraft,isPrerelease \
+          --jq '[.[] | select(.isDraft == false and .isPrerelease == false)] | sort_by(.publishedAt) | reverse | .[3:][] | .tagName' \
+        | while IFS= read -r tag; do
+            [ -n "$tag" ] && { echo "deleting old release: $tag"; gh release delete "$tag" --cleanup-tag --yes; }
+          done
