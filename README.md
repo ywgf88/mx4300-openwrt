@@ -1,81 +1,66 @@
-# MX4300 QSDK
+# mx4300-qsdk — OpenWrt GitHub Actions 编译（Linksys HomeWRK）
 
-**Status: bring-up scaffold — not yet a working MX4300 QSDK port.**
+基于**官方 OpenWrt v25.12.7 源码**，在 GitHub Actions 上自动编译 Linksys HomeWRK 固件。
+仓库历史名 `mx4300-qsdk` 为早期 QSDK 移植脚手架遗留，现路线已改为官方 OpenWrt 源码编译。
 
-This repository is the integration workspace for bringing Qualcomm QSDK to the Linksys MX4300 (LN1301). It does not contain QSDK source, Qualcomm binaries, firmware blobs, keys, device calibration data, or a buildable firmware image.
+## 目标设备
 
-The target is MX4300 hardware based on Qualcomm IPQ8174, with 1 GB NAND and 2 GB RAM. Upstream OpenWrt has board support for this device; that does not establish that the same board files or image layout work in a QSDK release.
+| 项目 | 内容 |
+| --- | --- |
+| 设备 | Linksys HomeWRK（`linksys_homewrk`） |
+| SoC | Qualcomm IPQ8174 |
+| 目标平台 | `qualcommax/ipq807x` |
+| NAND | 1024 MB，镜像分区 475 MB |
+| 无线 | 上游 `ipq-wifi-linksys_homewrk`（设备定义内置，无需手动选） |
 
-> Do not flash anything built from this repository yet. No MX4300 QSDK image has been built or tested.
+> **混刷警示**：HomeWRK 与同芯片的 `linksys_mx4300` 分区表 / 镜像布局不同，二者固件**不可互刷**。本仓库产物只对应 HomeWRK。
 
-## What “support” means here
+## 产物说明
 
-The goal is a reproducible, documented QSDK build for MX4300, including:
+编译完成后在 `bin/targets/qualcommax/ipq807x/` 下得到三类文件：
 
-- A compatible QSDK release and IPQ8174 target configuration.
-- MX4300 board definition, device tree, NAND layout assumptions, boot environment, and upgrade/recovery integration.
-- Correct Wi-Fi radio, firmware, calibration, Ethernet, and NSS integration for the actual QSDK release.
-- Validated factory and sysupgrade images, with safe upgrade and fallback behavior.
-- Build and device test records for each supported release.
+| 文件 | 用途 |
+| --- | --- |
+| `openwrt-25.12.7-qualcommax-ipq807x-linksys_homewrk-squashfs-sysupgrade.bin` | 系统内升级（LuCI「刷写固件」/ `sysupgrade`），保留配置 |
+| `openwrt-25.12.7-qualcommax-ipq807x-linksys_homewrk-squashfs-factory.ubi` | 首次刷入或救砖用的原厂布局 factory 镜像 |
+| `openwrt-25.12.7-qualcommax-ipq807x-linksys_homewrk-initramfs-uImage.itb` | 内存启动镜像，调试 / 临时运行，不落地写 NAND |
 
-None of those items should be marked complete until verified against the chosen QSDK source and a physical MX4300.
+## 内置功能
 
-## Source access and redistribution
+- **IPv4 单栈**：不生成 IPv6 地址段与 wan6，剔除 odhcp6c / IPv6 helper 等组件
+- **主题**：Vantage（替换默认 bootstrap），简体中文语言包
+- **PassWall2**：sing-box 单内核 + nftables 透明代理；不编 xray-core，不引入 Haproxy / SSR / V2ray-Plugin 等冗余组件
+- **802.11s mesh**：`wpad-mesh-mbedtls` 替换默认 `wpad-basic`，含 hostapd + wpa_supplicant + SAE/WPA3 支持，可做纯无线回传
+- **USB3.0**：Qualcomm dwc3-qcom 控制器驱动 + USB 大容量存储、UAS（UASP）支持，插 U 盘 / 移动硬盘可用
+- **家庭场景插件**：SQM 限速排队、DDNS、WOL 网络唤醒、nlbwmon 流量统计、UPnP、WireGuard、ttyd 网页终端、dawn 无线漫游、wifischedule 定时开关、ZeroTier
+- **网络加速**：BBR 拥塞控制（安装后自动写 `/etc/sysctl.d/12-tcp-bbr.conf` 并默认启用）
+- **默认网络**：LAN `192.168.9.1`，时区 `CST-8`（可在 `.config` / `diy-part2.sh` 改）
 
-Qualcomm distributes product resources under different access levels. Some are public; registered resources require a Qualcomm ID and license acceptance; authorized resources may require company verification. Obtain QSDK only through an account and license that permit your use.
+## 目录结构
 
-This public repository intentionally does not mirror Qualcomm source or binaries. Do not commit confidential, watermarked, account-restricted, or otherwise non-redistributable material. Do not publish signing keys, private credentials, or MX4300-specific calibration data (including ART/EEPROM contents and device-unique MAC addresses).
-
-A community QSDK mirror is useful for research, but it is not a substitute for the official release package, its license terms, or a verified MX4300 port.
-
-## Current findings
-
-- The MX4300 is an IPQ8174 device with 1 GB NAND and 2 GB RAM.
-- Mainline OpenWrt support includes MX4300-specific device tree, NAND/boot-environment handling, calibration loading, and image/upgrade integration.
-- Public QSDK 12.2 examples describe a CodeLinaro manifest and QSDK feeds, including NSS-related feeds. They do not prove that a particular MX4300 build is complete, licensed for redistribution, or safe to flash.
-- No ready-made MX4300 device profile for the public `kimocoder/QSDK-IPQ` mirror was found during initial research. This needs to be rechecked against the licensed QSDK release selected for development.
-
-## Bring-up plan
-
-1. **Select the source baseline.** Record the exact Qualcomm QSDK release, manifest, target, and access/license requirements. Do not assume a community mirror is equivalent to that release.
-2. **Build an untouched reference target.** Confirm the source tree builds for its existing IPQ807x/IPQ817x reference device before adding MX4300 changes.
-3. **Port the board.** Adapt the upstream MX4300 board support to the selected QSDK kernel and platform conventions. Verify NAND geometry/ECC, partitions, bootargs, U-Boot environment, MAC addresses, and calibration lookup against the actual hardware and bootloader.
-4. **Integrate networking and Wi-Fi.** Confirm the QSDK release's NSS drivers, firmware, userspace, Wi-Fi drivers/firmware, and licensing are mutually compatible. Verify all radios and Ethernet paths on-device.
-5. **Produce images only after layout review.** Define and validate the OEM factory-install path, sysupgrade path, recovery behavior, and dual-partition fallback. Never assume an OpenWrt image format is interchangeable with a QSDK image.
-6. **Test and publish a release record.** Record source revision, config, toolchain, image hashes, hardware revision, tests, known issues, and the exact upgrade procedure. Publish only artifacts that the applicable licenses allow.
-
-## Build inputs
-
-QSDK is not vendored here. Before adding a build workflow, the maintainer must have:
-
-- Access to the exact QSDK release and all required licensed source packages.
-- A build host meeting that release's toolchain and dependency requirements.
-- Permission to use any downloaded firmware, driver, toolchain, or binary artifact in the intended way.
-- A deliberate decision about where builds run. Do not upload restricted source or artifacts to public GitHub Actions logs, caches, or releases.
-
-Community porting notes have used the CodeLinaro QSDK manifest repository:
-
-```text
-https://git.codelinaro.org/clo/qsdk/releases/manifest/qstak
+```
+mx4300-qsdk
+├── .github/workflows/openwrt-builder.yml   # 编译 / 发布工作流
+├── .config                                 # 设备与插件选型（defconfig 前的种子配置）
+├── diy-part1.sh                            # feeds 引入：PassWall2 源 + Vantage 主题（feeds 更新前）
+├── diy-part2.sh                            # 默认值修改 + PassWall2 符号校验（feeds 安装后）
+└── README.md
 ```
 
-The exact branch, manifest file, OEM package, and sync procedure are release-specific. Use the instructions supplied with the authorized Qualcomm release. No generic build command is provided here yet because the correct environment entry point and target configuration have not been validated for MX4300.
+## 如何触发编译
 
-## Repository scope
+1. 仓库首页 → **Actions** 标签 → 选择 **OpenWrt Builder**；
+2. 点 **Run workflow** → 选 `main` 分支 → **Run workflow**；
+3. 构建约数十分钟，成功后固件上传到该工作流的 Artifact，并按版本号生成 Release（默认保留最近 3 个）。
 
-At this stage the repository contains project documentation only. The next useful contribution is a source-independent board-port patch series and a build/test checklist; licensed QSDK inputs should remain outside this public repository unless their terms explicitly allow publication.
+## 源码基线
 
-## References
+- 源码：<https://github.com/openwrt/openwrt>
+- 分支 / Tag：`v25.12.7`
+- 官方产物对照：<https://downloads.openwrt.org/releases/25.12.7/targets/qualcommax/ipq807x/>
 
-- [Qualcomm: Working with Qualcomm and resource access levels](https://www.qualcomm.com/support/working-with-qualcomm)
-- [OpenWrt MX4300 support change](https://lists.infradead.org/pipermail/lede-commits/2024-December/023826.html)
-- [Community QSDK 12.2 porting notes](https://openwrt-doc.readthedocs.io/en/latest/Doc/01.IPQ6018/20.%E9%AB%98%E9%80%9AQSDK%2012.2%E7%A7%BB%E6%A4%8D.html)
-- [Public QSDK-IPQ mirror (research reference)](https://github.com/kimocoder/QSDK-IPQ)
+## 定制说明
 
-## 中文说明
-
-本仓库是 **MX4300 移植 QSDK 的工程入口，目前只有说明文档，尚未完成板级移植，也没有可刷写固件**。目标设备使用 IPQ8174、1 GB NAND、2 GB RAM。
-
-QSDK 不放进这个公开仓库。请从你有权访问且许可允许的 Qualcomm 发布渠道获取源码和二进制组件；不要公开受限源码、授权固件、密钥、账号凭据或设备校准数据。上游 OpenWrt 已有 MX4300 支持，但这不代表其设备树、分区和升级镜像能直接用于某个 QSDK 版本。
-
-实现完整支持前，还需选定并验证 QSDK 版本、移植板级设备树和 NAND/启动环境、接通 Wi-Fi 与 NSS 组件，并在实体设备上验证 factory 安装、sysupgrade 和恢复流程。当前没有经过验证的 QSDK 固件，请勿刷写。
+- 增删插件：改 `.config` 中对应 `CONFIG_PACKAGE_*`；包名写错时 `make defconfig` 会静默丢弃符号，工作流在校验阶段硬拦截。
+- 默认 IP / 时区：在 `diy-part2.sh` 中改 `192.168.9.1` 与 `CST-8`。
+- 本仓库不内置任何高通 QSDK 源码、二进制、密钥或设备校准数据；编译产物遵循 OpenWrt 及各 feed 的相应许可。
