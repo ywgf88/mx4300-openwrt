@@ -1,4 +1,4 @@
-# mx4300-qsdk — OpenWrt GitHub Actions 编译（Linksys HomeWRK）· NSS 分支
+# mx4300-openwrt — OpenWrt GitHub Actions 编译（Linksys HomeWRK）· NSS 分支
 
 本分支在 `main` 现有组件基础上，加入 **高通 NSS 硬件卸载**。源码基线不再是官方 OpenWrt v25.12.7，而是上游维护的 fork：<https://github.com/JuliusBairaktaris/openwrt-ppe-nss>（分支 `ppe-nss`）。NSS 卸载包来自 <https://github.com/JuliusBairaktaris/nss-packages>（分支 `ppe-nss`）。
 
@@ -50,7 +50,7 @@
 ## 目录结构
 
 ```
-mx4300-qsdk
+mx4300-openwrt
 ├── .github/workflows/openwrt-builder.yml   # 编译 / 发布工作流（NSS fork 基线）
 ├── .config                                 # 设备与插件选型（defconfig 前的种子配置）
 ├── diy-part1.sh                            # feeds 引入：NSS 包 + PassWall2 源 + Vantage 主题（feeds 更新前）
