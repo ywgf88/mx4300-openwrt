@@ -30,8 +30,8 @@
 
 ## 内置功能
 
-- **NSS 硬件卸载**：`qca-nss-drv`（核心驱动）+ `qca-nss-ecm`（连接管理器 / 快速转发）+ `drv-netlink`（用户态统计）+ `drv-wifi-meshmgr`（802.11s mesh 卸载），配合 `nss-firmware`
-- **PPE offload**：fw4 flowtable / switchdev / tc 配套，编入 `tc-tiny`、`kmod-sched-flower/prio/act-*`、`ethtool-full`、`kmod-devlink` 及 PPE QoS 面板
+- **NSS 硬件卸载**：`kmod-nss-wifi-drv`（NSS 固件主机驱动，fork 树内）+ `nss-firmware`（11.4 固件线）；Wi-Fi 数据面跑在 NSS 核心，有线流量走 PPE 卸载
+- **PPE offload**：fw4 flowtable / switchdev / tc 配套，编入 `tc-tiny`、`kmod-sched-flower/prio/act-*`、`ethtool-full`、`devlink` 及 PPE QoS 面板
 - **PassWall2（全量）**：sing-box + xray-core 双内核，iptables 与 nftables 两透明代理，Haproxy / Shadowsocks Rust / SSR Libev / Simple-Obfs / V2ray-Plugin 等插件全部编入
 - **802.11s mesh**：`wpad-mesh-mbedtls` 替换默认 `wpad-basic`，含 hostapd + wpa_supplicant + SAE/WPA3 支持，可做纯无线回传
 - **IPv4 单栈**：不生成 IPv6 地址段与 wan6，剔除 odhcp6c / IPv6 helper 等组件
@@ -44,7 +44,7 @@
 ## NSS 固件与 mesh 的已知限制
 
 - NSS 固件 **12.5 线不再支持 802.11s mesh 接口**；本分支保留 mesh，因此选用 **11.4** 固件线（`CONFIG_NSS_FIRMWARE_VERSION_11_4=y`）。
-- 若不需要 mesh、想跑 12.5 固件，把 `.config` 中固件版本切换到 `CONFIG_NSS_FIRMWARE_VERSION_12_5=y`，并去掉 `drv-wifi-meshmgr`。
+- 若不需要 mesh、想跑 12.5 固件，把 `.config` 中固件版本切换到 `CONFIG_NSS_FIRMWARE_VERSION_12_5=y` 即可（无需再卸其他 NSS 包）。
 - NSS Wi-Fi offload 可在运行期关闭：`uci set nss-wifi.general.offload=0; uci commit nss-wifi; reboot`。
 
 ## 目录结构

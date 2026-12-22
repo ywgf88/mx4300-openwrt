@@ -2,7 +2,7 @@
 # Build OpenWrt (openwrt-ppe-nss fork, ppe-nss) for Linksys HomeWRK · NSS 分支
 # Target: qualcommax/ipq807x (IPQ8174)
 # Features: IPv4-only / Vantage / PassWall2(全量 sing-box+xray) / SQM / DDNS / WOL / nlbwmon / UPnP / WireGuard
-#           / NSS 卸载(drv+ecm+netlink+mesh) / PPE offload / USB3
+#           / NSS 卸载(kmod-nss-wifi-drv + nss-firmware) / PPE offload / USB3
 #
 name: OpenWrt Builder
 on:
@@ -100,14 +100,14 @@ jobs:
         echo "✅ PassWall2（luci-app-passwall2 + sing-box，xray-core 由 Basic_Core_All 编入）已选中"
         echo "==== NSS 硬件卸载检查 ===="
         missing=""
-        for pkg in nss-firmware kmod-qca-nss-drv kmod-qca-nss-ecm; do
+        for pkg in nss-firmware kmod-nss-wifi-drv; do
           grep -q "^CONFIG_PACKAGE_${pkg}=y" .config || missing="$missing ${pkg}"
         done
         if [ -n "$missing" ]; then
-          echo "::error::以下 NSS 包未被解析，检查 nss feed（nss-packages @ ppe-nss）：${missing}"
+          echo "::error::以下 NSS 包未被解析，检查 fork 树 nss-wifi-drv 与 nss feed（nss-packages @ ppe-nss）：${missing}"
           exit 1
         fi
-        echo "✅ NSS 核心卸载包已选中（nss-firmware + qca-nss-drv + qca-nss-ecm）"
+        echo "✅ NSS 核心卸载包已选中（nss-firmware + kmod-nss-wifi-drv）"
         grep -q '^CONFIG_PACKAGE_luci-theme-vantage=y' .config || echo "::warning::Vantage 主题未选中，请检查 diy-part1.sh"
         echo "==== 家庭场景插件检查 ===="
         # 包名写错时 make defconfig 会静默丢弃该符号且不报错，这里硬拦，避免编出缺插件的固件

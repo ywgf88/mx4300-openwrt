@@ -27,10 +27,10 @@ done
 echo "passwall2: 选包校验通过（luci-app-passwall2 + sing-box，xray-core 由 Basic_Core_All 编入）"
 
 # 6. NSS 硬件卸载：核心包硬校验
-#    nss-firmware / qca-nss-drv / qca-nss-ecm 是 NSS 数据路径必需；缺失说明 nss feed 未生效或包名漂移。
-for opt in CONFIG_PACKAGE_nss-firmware CONFIG_PACKAGE_kmod-qca-nss-drv CONFIG_PACKAGE_kmod-qca-nss-ecm; do
-  grep -q "^${opt}=y" .config || { echo "ERROR: ${opt} 未进入 .config，检查 nss feed（nss-packages @ ppe-nss）" >&2; exit 1; }
+#    nss-firmware / kmod-nss-wifi-drv 是 ppe-nss 线 NSS 数据路径必需；缺失说明 fork/feed 未生效或包名漂移。
+for opt in CONFIG_PACKAGE_nss-firmware CONFIG_PACKAGE_kmod-nss-wifi-drv; do
+  grep -q "^${opt}=y" .config || { echo "ERROR: ${opt} 未进入 .config，检查 fork 树 nss-wifi-drv 与 nss feed（nss-packages @ ppe-nss）" >&2; exit 1; }
 done
-echo "nss: 核心卸载包校验通过（nss-firmware + qca-nss-drv + qca-nss-ecm）"
+echo "nss: 核心卸载包校验通过（nss-firmware + kmod-nss-wifi-drv）"
 
 echo "diy-part2 done."

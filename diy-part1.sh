@@ -6,7 +6,7 @@
 #
 set -e
 
-# 1. NSS 硬件卸载包（qca-nss-drv / ecm / clients / nss-firmware / PPE QoS）
+# 1. NSS 硬件卸载包（nss-packages @ ppe-nss 只提供 nss-firmware；内核驱动 kmod-nss-wifi-drv 在 fork 树内）
 echo 'src-git nss https://github.com/JuliusBairaktaris/nss-packages.git;ppe-nss' >>feeds.conf.default
 
 # 2. PassWall2：sing-box + xray-core 双内核，两透明代理与各插件
