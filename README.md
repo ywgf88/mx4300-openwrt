@@ -32,14 +32,14 @@
 
 - **NSS 硬件卸载**：`kmod-nss-wifi-drv`（NSS 固件主机驱动，fork 树内）+ `nss-firmware`（11.4 固件线）；Wi-Fi 数据面跑在 NSS 核心，有线流量走 PPE 卸载
 - **PPE offload**：fw4 flowtable / switchdev / tc 配套，编入 `tc-tiny`、`kmod-sched-flower/prio/act-*`、`ethtool-full`、`devlink` 及 PPE QoS 面板
-- **PassWall2（全量）**：sing-box + xray-core 双内核，iptables 与 nftables 两透明代理，Haproxy / Shadowsocks Rust / SSR Libev / Simple-Obfs / V2ray-Plugin 等插件全部编入
+- **PassWall2（全量）**：sing-box + xray-core 双内核，nftables 透明代理；Haproxy / SSR Libev / Simple-Obfs / V2ray-Plugin 等插件编入（Shadowsocks Rust 已排除）
 - **802.11s mesh**：`wpad-mesh-mbedtls` 替换默认 `wpad-basic`，含 hostapd + wpa_supplicant + SAE/WPA3 支持，可做纯无线回传
 - **IPv4 单栈**：不生成 IPv6 地址段与 wan6，剔除 odhcp6c / IPv6 helper 等组件
 - **主题**：Vantage（替换默认 bootstrap），简体中文语言包
 - **USB3.0**：Qualcomm dwc3-qcom 控制器驱动 + USB 大容量存储、UAS（UASP）支持，插 U 盘 / 移动硬盘可用
 - **家庭场景插件**：SQM 限速排队、DDNS、WOL 网络唤醒、nlbwmon 流量统计、UPnP、WireGuard、ttyd 网页终端、dawn 无线漫游、wifischedule 定时开关、ZeroTier
 - **网络加速**：BBR 拥塞控制（安装后自动写 `/etc/sysctl.d/12-tcp-bbr.conf` 并默认启用）
-- **默认网络**：LAN `192.168.9.1`，时区 `CST-8`（可在 `.config` / `diy-part2.sh` 改）
+- **默认网络**：LAN `192.168.9.1`，时区 `CST-8`（可在 `.config` / `diy-part2.sh` / `files/etc/uci-defaults/99-custom` 改）
 
 ## NSS 固件与 mesh 的已知限制
 
@@ -55,6 +55,7 @@ mx4300-openwrt
 ├── .config                                 # 设备与插件选型（defconfig 前的种子配置）
 ├── diy-part1.sh                            # feeds 引入：NSS 包 + PassWall2 源 + Vantage 主题（feeds 更新前）
 ├── diy-part2.sh                            # 默认值修改 + PassWall2 / NSS 符号校验（feeds 安装后）
+├── files/etc/uci-defaults/99-custom        # 首启默认配置（时区 / LAN IP / IPv6 单栈 / 主题）
 └── README.md
 ```
 
@@ -73,5 +74,5 @@ mx4300-openwrt
 ## 定制说明
 
 - 增删插件：改 `.config` 中对应 `CONFIG_PACKAGE_*`；包名写错时 `make defconfig` 会静默丢弃符号，工作流在校验阶段硬拦截 NSS 核心包。
-- 默认 IP / 时区：在 `diy-part2.sh` 中改 `192.168.9.1` 与 `CST-8`。
+- 默认 IP / 时区：`diy-part2.sh` 改源码生成默认值，`files/etc/uci-defaults/99-custom` 在首启时再兜底一次；两处保持一致即可。
 - 本仓库不内置任何高通 QSDK 源码、二进制、密钥或设备校准数据；编译产物遵循 OpenWrt 及各 feed 的相应许可。
