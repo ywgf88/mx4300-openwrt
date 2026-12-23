@@ -29,11 +29,12 @@ for opt in CONFIG_PACKAGE_luci-app-passwall2 CONFIG_PACKAGE_sing-box; do
 done
 echo "passwall2: 选包校验通过（luci-app-passwall2 + sing-box，xray-core 由 Basic_Core_All 编入）"
 
-# 6. NSS 硬件卸载：核心包硬校验
+# 6. NSS 硬件卸载：核心包 + 固件线硬校验
 #    nss-firmware / kmod-nss-wifi-drv 是 ppe-nss 线 NSS 数据路径必需；缺失说明 fork/feed 未生效或包名漂移。
-for opt in CONFIG_PACKAGE_nss-firmware CONFIG_PACKAGE_kmod-nss-wifi-drv; do
+#    NSS_FIRMWARE_VERSION_11_4 决定无版本号软链指向 11.4（mesh 线）；被 defconfig 丢弃会回落 12.5。
+for opt in CONFIG_PACKAGE_nss-firmware CONFIG_PACKAGE_kmod-nss-wifi-drv CONFIG_NSS_FIRMWARE_VERSION_11_4; do
   grep -q "^${opt}=y" .config || { echo "ERROR: ${opt} 未进入 .config，检查 fork 树 nss-wifi-drv 与 nss feed（nss-packages @ ppe-nss）" >&2; exit 1; }
 done
-echo "nss: 核心卸载包校验通过（nss-firmware + kmod-nss-wifi-drv）"
+echo "nss: 核心卸载包校验通过（nss-firmware + kmod-nss-wifi-drv + 固件线 11.4）"
 
 echo "diy-part2 done."

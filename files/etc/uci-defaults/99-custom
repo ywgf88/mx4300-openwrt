@@ -1,7 +1,7 @@
 #!/bin/sh
 #
 # 99-custom — 首启默认配置（uci-defaults，开机执行一次后由系统自动移除）
-# 与 diy-part2.sh 的源码默认值互为双保险：主题 / 时区 / LAN IP / IPv4 单栈
+# 与 diy-part2.sh 的源码默认值互为双保险：主题 / 时区 / LAN IP / IPv4 单栈 / NSS 固件线 11.4
 #
 
 # 1. 时区：中国标准时间（Asia/Shanghai, CST-8）
@@ -11,9 +11,12 @@ uci -q batch <<'EOF'
 	commit system
 EOF
 
-# 2. 默认 LAN 地址 192.168.9.1
+# 2. 默认 LAN 地址 192.168.9.1/24
+#    旧备份残留的老写法是 ipaddr + netmask 分离；恢复时若 netmask 字段丢失，
+#    netifd 会按 /32 处理导致同网段不可达，这里显式把掩码补回 255.255.255.0。
 uci -q batch <<'EOF'
 	set network.lan.ipaddr='192.168.9.1'
+	set network.lan.netmask='255.255.255.0'
 	commit network
 EOF
 
@@ -30,6 +33,17 @@ uci -q commit dhcp
 uci -q batch <<'EOF'
 	set luci.main.mediaurlbase='/luci-static/vantage'
 	commit luci
+EOF
+
+# 5. NSS 固件线固定 11.4
+#    11.4 是最后一条支持 802.11s mesh 的线；12.5 不接受 mesh 接口分配。
+#    nss-wifi-drv 包默认 firmware='12.5'，干净刷首启仍会 boot 12.5，这里在
+#    uci-defaults 阶段覆盖为 11.4（本段编号 99 晚于包自带 90-nss-wifi-flowtable）。
+#    配合 .config CONFIG_NSS_FIRMWARE_VERSION_11_4=y，无版本号软链 qca-nss*-retail.bin
+#    也指向 11.4；模块参数在 probe 时读取，改动需重启生效。
+uci -q batch <<'EOF'
+	set nss-wifi.general.firmware='11.4'
+	commit nss-wifi
 EOF
 
 exit 0

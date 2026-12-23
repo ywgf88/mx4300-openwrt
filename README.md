@@ -30,7 +30,7 @@
 
 ## 内置功能
 
-- **NSS 硬件卸载**：`kmod-nss-wifi-drv`（NSS 固件主机驱动，fork 树内）+ `nss-firmware`（11.4 固件线）；Wi-Fi 数据面跑在 NSS 核心，有线流量走 PPE 卸载
+- **NSS 硬件卸载**：`kmod-nss-wifi-drv`（NSS 固件主机驱动，fork 树内）+ `nss-firmware`（两套 12.5 / 11.4 固件均打包，本分支 uci 固化 boot 11.4）；Wi-Fi 数据面跑在 NSS 核心，有线流量走 PPE 卸载
 - **PPE offload**：fw4 flowtable / switchdev / tc 配套，编入 `tc-tiny`、`kmod-sched-flower/prio/act-*`、`ethtool-full`、`devlink` 及 PPE QoS 面板
 - **PassWall2（全量）**：sing-box + xray-core 双内核，nftables 透明代理；Haproxy / SSR Libev / Simple-Obfs / V2ray-Plugin 等插件编入（Shadowsocks Rust 已排除）
 - **802.11s mesh**：`wpad-mesh-mbedtls` 替换默认 `wpad-basic`，含 hostapd + wpa_supplicant + SAE/WPA3 支持，可做纯无线回传
@@ -39,13 +39,16 @@
 - **USB3.0**：Qualcomm dwc3-qcom 控制器驱动 + USB 大容量存储、UAS（UASP）支持，插 U 盘 / 移动硬盘可用
 - **家庭场景插件**：SQM 限速排队、DDNS、WOL 网络唤醒、nlbwmon 流量统计、UPnP、WireGuard、ttyd 网页终端、dawn 无线漫游、wifischedule 定时开关、ZeroTier
 - **网络加速**：BBR 拥塞控制（安装后自动写 `/etc/sysctl.d/12-tcp-bbr.conf` 并默认启用）
-- **默认网络**：LAN `192.168.9.1`，时区 `CST-8`（可在 `.config` / `diy-part2.sh` / `files/etc/uci-defaults/99-custom` 改）
+- **默认网络**：LAN `192.168.9.1/24`，时区 `CST-8`（可在 `.config` / `diy-part2.sh` / `files/etc/uci-defaults/99-custom` 改）
 
 ## NSS 固件与 mesh 的已知限制
 
-- NSS 固件 **12.5 线不再支持 802.11s mesh 接口**；本分支保留 mesh，因此选用 **11.4** 固件线（`CONFIG_NSS_FIRMWARE_VERSION_11_4=y`）。
-- 若不需要 mesh、想跑 12.5 固件，把 `.config` 中固件版本切换到 `CONFIG_NSS_FIRMWARE_VERSION_12_5=y` 即可（无需再卸其他 NSS 包）。
-- NSS Wi-Fi offload 可在运行期关闭：`uci set nss-wifi.general.offload=0; uci commit nss-wifi; reboot`。
+- NSS 固件 **12.5 线不再支持 802.11s mesh 接口**；**11.4 是最后一条支持 mesh 的线**。上游镜像两套固件都打包，但**默认 boot 12.5**，必须切到 11.4 才能做 mesh 回传。
+- 选线分两层，本分支两层都对齐到 11.4：
+  1. **打包符号**（`.config` `CONFIG_NSS_FIRMWARE_VERSION_11_4=y`）：决定无版本号软链 `qca-nss*-retail.bin` 指向哪套 bin；
+  2. **运行期 uci**（`nss-wifi.general.firmware`）：nss-wifi-drv 在 probe 时读取，真正决定 boot 哪条线。包默认值是 `12.5`，已由 `files/etc/uci-defaults/99-custom` 首启覆盖为 `11.4`。
+- 若不需要 mesh、想跑 12.5：把 `.config` 切到 `CONFIG_NSS_FIRMWARE_VERSION_12_5=y`，并把 `99-custom` 第 5 段的 `nss-wifi.general.firmware` 改回 `12.5`（无需再卸其他 NSS 包）。
+- NSS Wi-Fi offload 可在运行期关闭：`uci set nss-wifi.general.offload=0; uci commit nss-wifi; reboot`。固件线 / offload 都是模块参数，改动需重启生效。
 
 ## 目录结构
 
@@ -55,7 +58,7 @@ mx4300-openwrt
 ├── .config                                 # 设备与插件选型（defconfig 前的种子配置）
 ├── diy-part1.sh                            # feeds 引入：NSS 包 + PassWall2 源 + Vantage 主题（feeds 更新前）
 ├── diy-part2.sh                            # 默认值修改 + PassWall2 / NSS 符号校验（feeds 安装后）
-├── files/etc/uci-defaults/99-custom        # 首启默认配置（时区 / LAN IP / IPv6 单栈 / 主题）
+├── files/etc/uci-defaults/99-custom        # 首启默认配置（时区 / LAN IP / IPv6 单栈 / 主题 / NSS 固件线 11.4）
 └── README.md
 ```
 
@@ -74,5 +77,5 @@ mx4300-openwrt
 ## 定制说明
 
 - 增删插件：改 `.config` 中对应 `CONFIG_PACKAGE_*`；包名写错时 `make defconfig` 会静默丢弃符号，工作流在校验阶段硬拦截 NSS 核心包。
-- 默认 IP / 时区：`diy-part2.sh` 改源码生成默认值，`files/etc/uci-defaults/99-custom` 在首启时再兜底一次；两处保持一致即可。
+- 默认 IP / 时区 / NSS 固件线：`diy-part2.sh` 改源码生成默认值，`files/etc/uci-defaults/99-custom` 在首启时再兜底一次；两处保持一致即可。NSS 固件线还需 `.config` 符号与 uci 取值同时对齐（见「NSS 固件与 mesh 的已知限制」）。
 - 本仓库不内置任何高通 QSDK 源码、二进制、密钥或设备校准数据；编译产物遵循 OpenWrt 及各 feed 的相应许可。
