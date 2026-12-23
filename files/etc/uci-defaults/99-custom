@@ -11,9 +11,12 @@ uci -q batch <<'EOF'
 	commit system
 EOF
 
-# 2. 默认 LAN 地址 192.168.9.1
+# 2. 默认 LAN 地址 192.168.9.1/24
+#    旧备份残留的老写法是 ipaddr + netmask 分离；恢复时若 netmask 字段丢失，
+#    netifd 会按 /32 处理导致同网段不可达，这里显式把掩码补回 255.255.255.0。
 uci -q batch <<'EOF'
 	set network.lan.ipaddr='192.168.9.1'
+	set network.lan.netmask='255.255.255.0'
 	commit network
 EOF
 
