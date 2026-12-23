@@ -44,6 +44,7 @@ mx4300-openwrt
 ├── .config                                 # 设备与插件选型（defconfig 前的种子配置）
 ├── diy-part1.sh                            # feeds 引入：PassWall2 源 + Vantage 主题（feeds 更新前）
 ├── diy-part2.sh                            # 默认值修改 + PassWall2 符号校验（feeds 安装后）
+├── files/etc/uci-defaults/99-custom        # 首启默认配置（时区 / LAN IP / IPv6 单栈 / 主题）
 └── README.md
 ```
 
@@ -62,5 +63,5 @@ mx4300-openwrt
 ## 定制说明
 
 - 增删插件：改 `.config` 中对应 `CONFIG_PACKAGE_*`；包名写错时 `make defconfig` 会静默丢弃符号，工作流在校验阶段硬拦截。
-- 默认 IP / 时区：在 `diy-part2.sh` 中改 `192.168.9.1` 与 `CST-8`。
+- 默认 IP / 时区：`diy-part2.sh` 改源码生成默认值，`files/etc/uci-defaults/99-custom` 在首启时再兜底一次；两处保持一致即可。
 - 本仓库不内置任何高通 QSDK 源码、二进制、密钥或设备校准数据；编译产物遵循 OpenWrt 及各 feed 的相应许可。
