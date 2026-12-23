@@ -39,7 +39,7 @@
 - **USB3.0**：Qualcomm dwc3-qcom 控制器驱动 + USB 大容量存储、UAS（UASP）支持，插 U 盘 / 移动硬盘可用
 - **家庭场景插件**：SQM 限速排队、DDNS、WOL 网络唤醒、nlbwmon 流量统计、UPnP、WireGuard、ttyd 网页终端、dawn 无线漫游、wifischedule 定时开关、ZeroTier
 - **网络加速**：BBR 拥塞控制（安装后自动写 `/etc/sysctl.d/12-tcp-bbr.conf` 并默认启用）
-- **基准跑分**：内置 `coremark` + `openssl-util`，刷完执行 `bench.sh` 一条命令输出 CoreMark 分数与 AES-128/256-GCM、ChaCha20-Poly1305 吞吐（1024 字节列）
+- **基准跑分**：内置 `coremark` + `openssl-util`，刷完执行 `bench.sh` 一条命令输出 CoreMark 单核 / 四核聚合分数与 AES-128/256-GCM、ChaCha20-Poly1305 吞吐（1024 字节列）；跑分期间临时切 performance 满频，结束自动恢复 schedutil
 - **默认网络**：LAN `192.168.9.1/24`，时区 `CST-8`（可在 `.config` / `diy-part2.sh` / `files/etc/uci-defaults/99-custom` 改）
 
 ## NSS 固件与 mesh 的已知限制
@@ -60,7 +60,7 @@ mx4300-openwrt
 ├── diy-part1.sh                            # feeds 引入：NSS 包 + PassWall2 源 + Vantage 主题（feeds 更新前）
 ├── diy-part2.sh                            # 默认值修改 + PassWall2 / NSS 符号校验（feeds 安装后）
 ├── files/etc/uci-defaults/99-custom        # 首启默认配置（时区 / LAN IP / IPv6 单栈 / 主题 / NSS 固件线 11.4）
-├── files/usr/bin/bench.sh                   # 一键跑分（CoreMark + openssl speed 1K 列，依赖 coremark / openssl-util）
+├── files/usr/bin/bench.sh                   # 一键跑分（CoreMark 单核/多核聚合 + openssl speed 1K 列，依赖 coremark / openssl-util）
 └── README.md
 ```
 
