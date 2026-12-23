@@ -37,4 +37,11 @@ for opt in CONFIG_PACKAGE_nss-firmware CONFIG_PACKAGE_kmod-nss-wifi-drv CONFIG_N
 done
 echo "nss: 核心卸载包校验通过（nss-firmware + kmod-nss-wifi-drv + 固件线 11.4）"
 
+# 7. 基准跑分工具：coremark + openssl-util（files/usr/bin/bench.sh 依赖）
+for opt in CONFIG_PACKAGE_coremark CONFIG_PACKAGE_openssl-util; do
+  grep -q "^${opt}=y" .config || { echo "ERROR: ${opt} 未进入 .config，检查 packages feed 中 coremark / openssl 包" >&2; exit 1; }
+done
+chmod +x files/usr/bin/bench.sh
+echo "bench: 跑分工具校验通过（coremark + openssl-util，bench.sh 可执行）"
+
 echo "diy-part2 done."
