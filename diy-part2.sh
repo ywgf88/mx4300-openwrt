@@ -19,6 +19,9 @@ sed -i 's/192.168.1.1/192.168.9.1/g' package/base-files/files/bin/config_generat
 #    （config_generate 里所有 IPv6 初始化都用 /proc/sys/net/ipv6 做判断，屏蔽掉即可）
 sed -i 's|\[ -e /proc/sys/net/ipv6 \]|[ -e /proc/sys/net/ipv6-disabled ]|g' package/base-files/files/bin/config_generate
 
+# 4.5 首启 uci-defaults 脚本赋予可执行位（files/ 已由工作流移入 openwrt/files）
+chmod +x files/etc/uci-defaults/99-custom
+
 # 5. PassWall2：关键符号校验
 #    PassWall2 走 nftables 透明代理（nft 规则由插件在运行期自己生成），核心只用 sing-box。
 #    这里只确认面板与 sing-box 内核真的进了 .config —— 包名写错时 make defconfig 会静默丢弃符号。
