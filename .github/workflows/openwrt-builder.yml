@@ -7,6 +7,8 @@
 name: OpenWrt Builder
 on:
   workflow_dispatch:
+  push:
+    branches: [nss]
 permissions:
   contents: write
   actions: write
