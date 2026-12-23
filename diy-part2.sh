@@ -19,7 +19,10 @@ sed -i 's/192.168.1.1/192.168.9.1/g' package/base-files/files/bin/config_generat
 #    （config_generate 里所有 IPv6 初始化都用 /proc/sys/net/ipv6 做判断，屏蔽掉即可）
 sed -i 's|\[ -e /proc/sys/net/ipv6 \]|[ -e /proc/sys/net/ipv6-disabled ]|g' package/base-files/files/bin/config_generate
 
-# 5. PassWall2：关键符号校验（全量：sing-box + xray-core 双内核，两透明代理与插件编入）
+# 4.5 首启 uci-defaults 脚本赋予可执行位（files/ 已由工作流移入 openwrt/files）
+chmod +x files/etc/uci-defaults/99-custom
+
+# 5. PassWall2：关键符号校验（全量：sing-box + xray-core 双内核，nftables 透明代理与插件编入）
 #    确认面板与 sing-box 内核真的进了 .config —— 包名写错时 make defconfig 会静默丢弃符号。
 for opt in CONFIG_PACKAGE_luci-app-passwall2 CONFIG_PACKAGE_sing-box; do
   grep -q "^${opt}=y" .config || { echo "ERROR: ${opt} 未进入 .config，检查 passwall2 / passwall_packages feed" >&2; exit 1; }
