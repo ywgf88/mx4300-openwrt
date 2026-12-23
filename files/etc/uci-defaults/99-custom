@@ -1,0 +1,35 @@
+#!/bin/sh
+#
+# 99-custom — 首启默认配置（uci-defaults，开机执行一次后由系统自动移除）
+# 与 diy-part2.sh 的源码默认值互为双保险：主题 / 时区 / LAN IP / IPv4 单栈
+#
+
+# 1. 时区：中国标准时间（Asia/Shanghai, CST-8）
+uci -q batch <<'EOF'
+	set system.@system[0].timezone='CST-8'
+	set system.@system[0].zonename='Asia/Shanghai'
+	commit system
+EOF
+
+# 2. 默认 LAN 地址 192.168.9.1
+uci -q batch <<'EOF'
+	set network.lan.ipaddr='192.168.9.1'
+	commit network
+EOF
+
+# 3. IPv4 单栈：清理生成阶段可能带出的 wan6 与 LAN 侧 IPv6 发布
+uci -q delete network.wan6
+uci -q delete network.globals.ipv6
+uci -q delete dhcp.lan.dhcpv6
+uci -q delete dhcp.lan.ra
+uci -q delete dhcp.lan.ndp
+uci -q commit network
+uci -q commit dhcp
+
+# 4. 默认主题 Vantage
+uci -q batch <<'EOF'
+	set luci.main.mediaurlbase='/luci-static/vantage'
+	commit luci
+EOF
+
+exit 0
