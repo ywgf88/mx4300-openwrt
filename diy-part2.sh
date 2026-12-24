@@ -44,4 +44,16 @@ done
 chmod +x files/usr/bin/bench.sh
 echo "bench: 跑分工具校验通过（coremark + openssl-util，bench.sh 可执行）"
 
+# 8. PPE/NSS 硬件加速监控页：纯 files 覆盖（无独立 opkg 包、无新增 .config 符号）
+#    telemetry 采集器被 rpcd ucode 后端 popen 直接调用，需可执行位；其余为后端/菜单/ACL/前端。
+chmod +x files/usr/libexec/ppe-nss-telemetry
+for f in files/usr/libexec/ppe-nss-telemetry \
+         files/usr/share/rpcd/ucode/luci.ppe-nss-monitor \
+         files/usr/share/luci/menu.d/luci-app-ppe-nss-monitor.json \
+         files/usr/share/rpcd/acl.d/luci-app-ppe-nss-monitor.json \
+         files/www/luci-static/resources/view/status/ppe-nss-monitor-native.js; do
+  [ -e "$f" ] || { echo "ERROR: PPE/NSS 监控页文件缺失 $f" >&2; exit 1; }
+done
+echo "monitor: PPE/NSS 监控页 5 文件就位（telemetry 可执行）"
+
 echo "diy-part2 done."
