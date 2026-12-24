@@ -56,19 +56,15 @@ for f in files/usr/libexec/ppe-nss-telemetry \
 done
 echo "monitor: PPE/NSS 监控页 5 文件就位（telemetry 可执行）"
 
-# 9. 分流监控页（Passwall2 / sing-box Clash API）：纯 files 覆盖。
-#    后端 ucode 取数、ACL、菜单、前端页面，以及 passwall2 sing-box 模板补丁
-#    （模板在 experimental 段注入 clash_api，本地 127.0.0.1:9090，供本页面只读轮询）。
-chmod +x files/usr/share/rpcd/ucode/luci.traffic-monitor 2>/dev/null || true
-for f in files/usr/share/rpcd/ucode/luci.traffic-monitor \
-         files/usr/share/rpcd/acl.d/luci-app-traffic-monitor.json \
-         files/usr/share/luci/menu.d/luci-app-traffic-monitor.json \
-         files/www/luci-static/resources/view/status/traffic-monitor-native.js \
-         files/usr/lib/lua/luci/passwall2/util_sing-box.lua; do
-  [ -e "$f" ] || { echo "ERROR: 分流监控页文件缺失 $f" >&2; exit 1; }
-done
+# 9. 分流监控面板（独立 luci-app-monitor_passwall2，源码树引入）：选包符号硬校验。
+#    后端 ucode / ACL / 菜单 / 前端由包安装；Passwall2 sing-box 模板补丁仍在 files 树，
+#    在 experimental 段注入 clash_api（本地 127.0.0.1:9090，供面板只读轮询）。
+grep -q "^CONFIG_PACKAGE_luci-app-monitor_passwall2=y" .config \
+  || { echo "ERROR: CONFIG_PACKAGE_luci-app-monitor_passwall2 未进入 .config，检查 diy-part1 clone 与包名" >&2; exit 1; }
+[ -e files/usr/lib/lua/luci/passwall2/util_sing-box.lua ] \
+  || { echo "ERROR: sing-box 模板补丁缺失 util_sing-box.lua" >&2; exit 1; }
 grep -q 'clash_api' files/usr/lib/lua/luci/passwall2/util_sing-box.lua \
   || { echo "ERROR: sing-box 模板缺少 clash_api 注入" >&2; exit 1; }
-echo "traffic-monitor: 分流监控页 5 文件就位（含 clash_api 模板补丁）"
+echo "monitor_passwall2: 独立包选包校验通过（模板补丁含 clash_api 注入）"
 
 echo "diy-part2 done."

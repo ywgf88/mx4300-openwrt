@@ -22,5 +22,9 @@ rm -rf package/luci-theme-vantage package/luci-app-vantage
 cp -rf /tmp/vantage-src/luci-theme-vantage package/
 cp -rf /tmp/vantage-src/luci-app-vantage package/
 
-# 4. 打印 feeds 列表，方便日志核对
+# 4. 分流监控面板（独立 luci-app 仓库，随固件源码树引入；后续升级直接改该仓库，不再平铺 files）
+rm -rf package/luci-app-monitor_passwall2
+git clone --depth 1 https://github.com/ywgf88/luci-app-monitor_passwall2.git package/luci-app-monitor_passwall2
+
+# 5. 打印 feeds 列表，方便日志核对
 cat feeds.conf.default

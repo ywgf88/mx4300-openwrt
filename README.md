@@ -59,15 +59,12 @@
 mx4300-openwrt
 ├── .github/workflows/openwrt-builder.yml   # 编译 / 发布工作流（NSS fork 基线）
 ├── .config                                 # 设备与插件选型（defconfig 前的种子配置）
-├── diy-part1.sh                            # feeds 引入：NSS 包 + PassWall2 源 + Vantage 主题（feeds 更新前）
+├── diy-part1.sh                            # feeds 引入：NSS 包 + PassWall2 源 + Vantage 主题 + 分流监控独立包（feeds 更新前）
 ├── diy-part2.sh                            # 默认值修改 + PassWall2 / NSS 符号校验（feeds 安装后）
 ├── files/etc/uci-defaults/99-custom        # 首启默认配置（时区 / LAN IP / IPv6 单栈 / 主题 / NSS 固件线 11.4）
 ├── files/usr/bin/bench.sh                   # 一键跑分（CoreMark 单核/多核聚合 + openssl speed 1K 列，依赖 coremark / openssl-util）
 ├── files/usr/libexec/ppe-nss-telemetry      # PPE/NSS 监控采集器（rpcd ucode 后端 popen 调用，可执行位）
-├── files/usr/share/rpcd/ucode/luci.traffic-monitor        # 分流监控后端（Clash API 取数聚合，只读）
-├── files/usr/share/rpcd/acl.d/luci-app-traffic-monitor.json  # 分流监控 ACL（ubus 只读授权）
-├── files/usr/share/luci/menu.d/luci-app-traffic-monitor.json  # 分流监控菜单（admin/status/traffic-monitor）
-├── files/www/luci-static/resources/view/status/traffic-monitor-native.js  # 分流监控前端页面
+├── package/luci-app-monitor_passwall2       # 分流监控独立 luci-app（diy-part1 clone；后端/ACL/菜单/前端，Clash API 只读）
 ├── files/usr/lib/lua/luci/passwall2/util_sing-box.lua  # Passwall2 sing-box 模板（注入 experimental.clash_api，供分流监控轮询）
 ├── files/usr/share/rpcd/ucode/luci.ppe-nss-monitor        # PPE/NSS 监控后端
 ├── files/usr/share/rpcd/acl.d/luci-app-ppe-nss-monitor.json  # PPE/NSS 监控 ACL
