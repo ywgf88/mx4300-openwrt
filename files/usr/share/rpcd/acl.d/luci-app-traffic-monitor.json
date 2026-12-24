@@ -1,0 +1,12 @@
+{
+  "luci-app-traffic-monitor": {
+    "description": "Read-only Passwall2 / sing-box split-traffic monitor",
+    "read": {
+      "ubus": {
+        "luci.traffic-monitor": [
+          "get_status"
+        ]
+      }
+    }
+  }
+}

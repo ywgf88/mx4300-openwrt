@@ -56,4 +56,19 @@ for f in files/usr/libexec/ppe-nss-telemetry \
 done
 echo "monitor: PPE/NSS 监控页 5 文件就位（telemetry 可执行）"
 
+# 9. 分流监控页（Passwall2 / sing-box Clash API）：纯 files 覆盖。
+#    后端 ucode 取数、ACL、菜单、前端页面，以及 passwall2 sing-box 模板补丁
+#    （模板在 experimental 段注入 clash_api，本地 127.0.0.1:9090，供本页面只读轮询）。
+chmod +x files/usr/share/rpcd/ucode/luci.traffic-monitor 2>/dev/null || true
+for f in files/usr/share/rpcd/ucode/luci.traffic-monitor \
+         files/usr/share/rpcd/acl.d/luci-app-traffic-monitor.json \
+         files/usr/share/luci/menu.d/luci-app-traffic-monitor.json \
+         files/www/luci-static/resources/view/status/traffic-monitor-native.js \
+         files/usr/lib/lua/luci/passwall2/util_sing-box.lua; do
+  [ -e "$f" ] || { echo "ERROR: 分流监控页文件缺失 $f" >&2; exit 1; }
+done
+grep -q 'clash_api' files/usr/lib/lua/luci/passwall2/util_sing-box.lua \
+  || { echo "ERROR: sing-box 模板缺少 clash_api 注入" >&2; exit 1; }
+echo "traffic-monitor: 分流监控页 5 文件就位（含 clash_api 模板补丁）"
+
 echo "diy-part2 done."
